@@ -60,12 +60,13 @@ Instructions for agents:
 ## Phase 2 — Data Layer
 
 ### Domain Entities (`FitnessApp.Core/Entities/`)
-- [ ] Create `User.cs` — Id (Guid), Email, DisplayName, CreatedAt
+- [ ] Create `User.cs` — Id (Guid), DiscordId (string, nullable, unique), Email, DisplayName, CreatedAt
 - [ ] Create `StravaToken.cs` — Id, UserId (FK), AccessToken, RefreshToken, ExpiresAt
 - [ ] Create `Workout.cs` — Id, UserId (FK), Source (enum), Type (enum), StartDate, DurationSeconds, DistanceMeters, ElevationGainMeters, ExternalId, CreatedAt
 - [ ] Create `ActivityPoint.cs` — Id, WorkoutId (FK), Latitude, Longitude, AltitudeMeters, Timestamp
 - [ ] Create `WorkoutSource.cs` enum — Strava, AppleHealth, GPX, CSV
 - [ ] Create `WorkoutType.cs` enum — Run, Ride, Swim, Walk, Hike, Other
+- [ ] Create `DiscordChannelMapping.cs` — Id, UserId (FK), GuildId (string), ChannelId (string), CreatedAt
 
 ### Database (`FitnessApp.Infrastructure/Data/`)
 - [ ] Install NuGet: `Npgsql.EntityFrameworkCore.PostgreSQL`, `Microsoft.EntityFrameworkCore.Design`
@@ -101,7 +102,7 @@ Instructions for agents:
 ### Webhook (`FitnessApp.Api/Controllers/WebhooksController.cs`)
 - [ ] `GET /webhooks/strava` — responds to Strava's hub.challenge verification request
 - [ ] `POST /webhooks/strava` — receives event, fetches the new activity, upserts it, publishes to Redis `new-workout` pub/sub channel
-- [ ] Create a `NewWorkoutMessage.cs` DTO (serialized as JSON to Redis)
+- [ ] Create a `NewWorkoutMessage.cs` DTO (includes resolved channel targets, serialized as JSON to Redis)
 - [ ] Add admin endpoint or startup service to register the Strava webhook subscription (POST to `https://www.strava.com/api/v3/push_subscriptions`)
 
 ---
@@ -133,18 +134,36 @@ Instructions for agents:
 
 ### Bot Setup (`FitnessApp.Discord/`)
 - [ ] Install NuGet: `Discord.Net`
-- [ ] Configure `DiscordSocketClient` in `Program.cs` with bot token from env var
+- [ ] Configure `DiscordSocketClient` in `Program.cs` with bot token from env var (needs GuildMembers + MessageContent intents)
 - [ ] Add connection + ready event logging
+- [ ] Set up typed `HttpClient` for calling the fitness-api (`Api__BaseUrl` from env)
+
+### Slash Commands
+- [ ] Register slash commands on bot ready: `/connect`, `/channels`, `/delete-account`
+- [ ] `/connect` — calls API to generate Strava OAuth URL for the invoking Discord user, responds with an ephemeral link
+- [ ] `/channels add` — lets user pick a channel in the current guild, calls `POST /api/discord/channel-mappings` on the API
+- [ ] `/channels remove` — lists user's mappings in this guild, calls `DELETE /api/discord/channel-mappings/:id` on the API
+- [ ] `/channels list` — calls `GET /api/discord/channel-mappings` on the API, shows user's active channel mappings
+- [ ] `/delete-account` — confirmation prompt, then calls `DELETE /api/users/me` on the API (Discord user ID passed as header/query)
+
+### API Endpoints for Discord Bot (`FitnessApp.Api/Controllers/DiscordController.cs`)
+- [ ] `POST /api/discord/users` — create or get user by Discord ID + username, return userId
+- [ ] `GET /api/discord/oauth-url?discordId=...` — generate a Strava OAuth URL tied to a Discord user
+- [ ] `POST /api/discord/channel-mappings` — body: { discordUserId, guildId, channelId } → create mapping
+- [ ] `GET /api/discord/channel-mappings?discordUserId=...` — list mappings for a Discord user
+- [ ] `DELETE /api/discord/channel-mappings/:id` — remove a mapping
+- [ ] `DELETE /api/discord/users/:discordId` — delete user and all their data
 
 ### Redis Subscriber
 - [ ] Inject `IConnectionMultiplexer` (connect to Redis from env)
 - [ ] Subscribe to Redis `new-workout` channel on bot ready
-- [ ] On message received, deserialize `NewWorkoutMessage` JSON
+- [ ] On message received, deserialize `NewWorkoutMessage` JSON (includes target channels list)
 
 ### Notification
+- [ ] For each channel target in the message: validate guild exists, bot is member, channel exists, bot has send permission
 - [ ] Build Discord embed — title: workout type + source, fields: distance, duration, elevation, date
-- [ ] Send embed to `DISCORD_CHANNEL_ID`
-- [ ] Log success/failure
+- [ ] Send embed to each valid channel, log/skip invalid ones
+- [ ] Log success/failure per channel
 
 ---
 
@@ -159,7 +178,7 @@ Instructions for agents:
 - [ ] Create `src/pages/Dashboard.tsx` — fetch recent workouts, show weekly distance bar chart (recharts), list of workout cards
 - [ ] Create `src/pages/WorkoutDetail.tsx` — fetch single workout + activity points, render Leaflet map with polyline route
 - [ ] Create `src/pages/Import.tsx` — file upload forms for each type (Apple Health, GPX, CSV), show success/error feedback
-- [ ] Create `src/pages/Settings.tsx` — "Connect Strava" button linking to `/auth/strava/authorize`, status indicator
+- [ ] Create `src/pages/Settings.tsx` — "Connect Strava" button linking to `/auth/strava/authorize`, status indicator, Discord channel mapping management (add/remove channels)
 - [ ] Create `src/pages/Metrics.tsx` — link or iframe embedding Grafana dashboard
 
 ### Components

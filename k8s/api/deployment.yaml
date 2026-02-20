@@ -65,11 +65,6 @@ spec:
                 secretKeyRef:
                   name: fitness-app-secrets
                   key: DISCORD_BOT_TOKEN
-            - name: Discord__ChannelId
-              valueFrom:
-                secretKeyRef:
-                  name: fitness-app-secrets
-                  key: DISCORD_CHANNEL_ID
             - name: ConnectionStrings__DefaultConnection
               value: "Host=postgres;Port=5432;Database=fitnessapp;Username=fitnessapp;Password=$(POSTGRES_PASSWORD)"
             - name: Redis__ConnectionString

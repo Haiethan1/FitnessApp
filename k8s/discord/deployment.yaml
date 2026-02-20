@@ -28,13 +28,10 @@ spec:
                 secretKeyRef:
                   name: fitness-app-secrets
                   key: DISCORD_BOT_TOKEN
-            - name: Discord__ChannelId
-              valueFrom:
-                secretKeyRef:
-                  name: fitness-app-secrets
-                  key: DISCORD_CHANNEL_ID
             - name: Redis__ConnectionString
               value: "redis:6379,password=$(REDIS_PASSWORD)"
+            - name: Api__BaseUrl
+              value: "http://fitness-api:8080"
           resources:
             requests:
               cpu: "50m"
