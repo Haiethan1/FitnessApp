@@ -118,63 +118,63 @@ Instructions for agents:
 
 ---
 
-## Phase 4 — File Ingestion
+## Phase 4 — File Ingestion ✅ COMPLETE
 
 ### Import Infrastructure
-- [ ] Install NuGet: `CsvHelper`
-- [ ] Create `IImportService.cs` interface with `Task<ImportResult> ImportAsync(Stream fileStream, Guid userId)`
-- [ ] Create `ImportResult.cs` DTO — WorkoutsCreated, Errors list
-- [ ] Set up a `System.Threading.Channels.Channel<ImportJob>` queue in DI
-- [ ] Create `ImportBackgroundService.cs` (`IHostedService`) that reads from the channel and calls the correct `IImportService`
-- [ ] Register background service and channel in `Program.cs`
+- [x] Install NuGet: `CsvHelper`
+- [x] Create `IImportService.cs` interface with `Task<ImportResult> ImportAsync(Stream fileStream, Guid userId)`
+- [x] Create `ImportResult.cs` and `ImportJob.cs` DTOs
+- [x] Set up a bounded `Channel<ImportJob>` (capacity 100) in DI
+- [x] Create `ImportBackgroundService.cs` (BackgroundService) that reads from the channel, routes to correct parser, publishes notifications
+- [x] Register background service and channel in `Program.cs`
 
 ### Parsers (`FitnessApp.Infrastructure/Import/`)
-- [ ] Create `AppleHealthImportService.cs` — parse `export.xml` using `XDocument`, extract `HKWorkout` elements, map to `Workout` + `ActivityPoint` entities
-- [ ] Create `GpxImportService.cs` — parse GPX XML, extract `<trkpt>` lat/lon/ele/time into `ActivityPoint`, summarize distance/duration into `Workout`
-- [ ] Create `CsvImportService.cs` — use `CsvHelper` to map rows (date, type, duration, distance, notes) to `Workout` entities
+- [x] Create `AppleHealthImportService.cs` — parses XML, extracts Workout + WorkoutRoute + HeartRateRecord + WorkoutStatistics, maps via ActivityTypeMapper
+- [x] Create `GpxImportService.cs` — parses GPX XML, extracts trkpt → ActivityPoints, calculates distance (Haversine) and elevation gain
+- [x] Create `CsvImportService.cs` — flexible column matching (date, type, duration_minutes, distance_km, elevation, calories, avg_hr, max_hr, notes)
 
 ### Import Endpoints (`FitnessApp.Api/Controllers/ImportController.cs`)
-- [ ] `POST /api/import/apple-health` — accept `multipart/form-data`, enqueue import job, return 202 Accepted
-- [ ] `POST /api/import/gpx` — same pattern
-- [ ] `POST /api/import/csv` — same pattern
-- [ ] On successful import completion, publish to Redis `new-workout` channel
+- [x] `POST /api/import/apple-health` — multipart upload, enqueues job, returns 202 (200MB limit)
+- [x] `POST /api/import/gpx` — same pattern (50MB limit)
+- [x] `POST /api/import/csv` — same pattern (10MB limit)
+- [x] Background service publishes to Redis `new-workout` with resolved channel targets on completion
 
 ---
 
-## Phase 5 — Discord Bot
+## Phase 5 — Discord Bot ✅ COMPLETE
 
 ### Bot Setup (`FitnessApp.Discord/`)
-- [ ] Install NuGet: `Discord.Net`
-- [ ] Configure `DiscordSocketClient` in `Program.cs` with bot token from env var (needs GuildMembers + MessageContent intents)
-- [ ] Add connection + ready event logging
-- [ ] Set up typed `HttpClient` for calling the fitness-api (`Api__BaseUrl` from env)
+- [x] Install NuGet: `Discord.Net`
+- [x] Configure `DiscordSocketClient` in `Program.cs` with bot token from env var (needs GuildMembers + MessageContent intents)
+- [x] Add connection + ready event logging
+- [x] Set up typed `HttpClient` for calling the fitness-api (`Api__BaseUrl` from env)
 
 ### Slash Commands
-- [ ] Register slash commands on bot ready: `/connect`, `/channels`, `/delete-account`
-- [ ] `/connect` — calls API to generate Strava OAuth URL for the invoking Discord user, responds with an ephemeral link
-- [ ] `/channels add` — lets user pick a channel in the current guild, calls `POST /api/discord/channel-mappings` on the API
-- [ ] `/channels remove` — lists user's mappings in this guild, calls `DELETE /api/discord/channel-mappings/:id` on the API
-- [ ] `/channels list` — calls `GET /api/discord/channel-mappings` on the API, shows user's active channel mappings
-- [ ] `/delete-account` — confirmation prompt, then calls `DELETE /api/users/me` on the API (Discord user ID passed as header/query)
+- [x] Register slash commands on bot ready: `/connect`, `/channels`, `/delete-account`
+- [x] `/connect` — calls API to generate Strava OAuth URL for the invoking Discord user, responds with an ephemeral link
+- [x] `/channels add` — lets user pick a channel in the current guild, calls `POST /api/discord/channel-mappings` on the API
+- [x] `/channels remove` — lists user's mappings in this guild, calls `DELETE /api/discord/channel-mappings/:id` on the API
+- [x] `/channels list` — calls `GET /api/discord/channel-mappings` on the API, shows user's active channel mappings
+- [x] `/delete-account` — confirmation prompt, then calls `DELETE /api/users/me` on the API (Discord user ID passed as header/query)
 
 ### API Endpoints for Discord Bot (`FitnessApp.Api/Controllers/DiscordController.cs`)
-- [ ] `POST /api/discord/users` — create or get user by Discord ID + username, return userId
-- [ ] `GET /api/discord/oauth-url?discordId=...` — generate a Strava OAuth URL tied to a Discord user
-- [ ] `POST /api/discord/channel-mappings` — body: { discordUserId, guildId, channelId } → create mapping
-- [ ] `GET /api/discord/channel-mappings?discordUserId=...` — list mappings for a Discord user
-- [ ] `DELETE /api/discord/channel-mappings/:id` — remove a mapping
-- [ ] `DELETE /api/discord/users/:discordId` — delete user and all their data
+- [x] `POST /api/discord/users` — create or get user by Discord ID + username, return userId
+- [x] `GET /api/discord/oauth-url?discordId=...` — generate a Strava OAuth URL tied to a Discord user
+- [x] `POST /api/discord/channel-mappings` — body: { discordUserId, guildId, channelId } → create mapping
+- [x] `GET /api/discord/channel-mappings?discordUserId=...` — list mappings for a Discord user
+- [x] `DELETE /api/discord/channel-mappings/:id` — remove a mapping
+- [x] `DELETE /api/discord/users/:discordId` — delete user and all their data
 
 ### Redis Subscriber
-- [ ] Inject `IConnectionMultiplexer` (connect to Redis from env)
-- [ ] Subscribe to Redis `new-workout` channel on bot ready
-- [ ] On message received, deserialize `NewWorkoutMessage` JSON (includes target channels list)
+- [x] Inject `IConnectionMultiplexer` (connect to Redis from env)
+- [x] Subscribe to Redis `new-workout` channel on bot ready
+- [x] On message received, deserialize `NewWorkoutMessage` JSON (includes target channels list)
 
 ### Notification
-- [ ] For each channel target in the message: validate guild exists, bot is member, channel exists, bot has send permission
-- [ ] Build Discord embed — title: workout type + source, fields: distance, duration, elevation, date
-- [ ] Send embed to each valid channel, log/skip invalid ones
-- [ ] Log success/failure per channel
+- [x] For each channel target in the message: validate guild exists, bot is member, channel exists, bot has send permission
+- [x] Build Discord embed — title: workout type + source, fields: distance, duration, elevation, date
+- [x] Send embed to each valid channel, log/skip invalid ones
+- [x] Log success/failure per channel
 
 ---
 

@@ -1,4 +1,7 @@
+using System.Threading.Channels;
+using FitnessApp.Core.DTOs;
 using FitnessApp.Infrastructure.Data;
+using FitnessApp.Infrastructure.Import;
 using FitnessApp.Infrastructure.Redis;
 using FitnessApp.Infrastructure.Strava;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +27,13 @@ builder.Services.AddSingleton<IRedisService, RedisService>();
 
 // Strava API client (typed HttpClient)
 builder.Services.AddHttpClient<IStravaApiClient, StravaApiClient>();
+
+// Import queue + background processor
+builder.Services.AddSingleton(Channel.CreateBounded<ImportJob>(new BoundedChannelOptions(100)
+{
+    FullMode = BoundedChannelFullMode.Wait
+}));
+builder.Services.AddHostedService<ImportBackgroundService>();
 
 var app = builder.Build();
 
