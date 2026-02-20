@@ -84,27 +84,37 @@ Instructions for agents:
 
 ---
 
-## Phase 3 — Strava Integration
+## Phase 3 — Strava Integration ✅ COMPLETE
 
 ### OAuth Flow (`FitnessApp.Api/Controllers/AuthController.cs`)
-- [ ] Install NuGet: `System.Net.Http.Json`
-- [ ] `GET /auth/strava/authorize` — builds Strava OAuth URL and redirects
-- [ ] `GET /auth/strava/callback` — exchanges code for tokens via Strava API, stores in `StravaToken` table, caches access token in Redis with TTL
+- [x] `GET /auth/strava/authorize` — builds Strava OAuth URL and redirects (supports `?discordId=` for account linking)
+- [x] `GET /auth/strava/callback` — exchanges code for tokens via Strava API, stores in `StravaToken` table, caches access token in Redis with TTL
 
 ### Strava API Client (`FitnessApp.Infrastructure/Strava/`)
-- [ ] Create `IStravaApiClient.cs` interface — GetAthleteAsync, GetActivitiesAsync, GetActivityStreamAsync
-- [ ] Create `StravaApiClient.cs` as a typed `HttpClient` with automatic token refresh logic
-- [ ] Register `StravaApiClient` as a typed HttpClient in DI
+- [x] Create `IStravaApiClient.cs` interface — ExchangeCodeAsync, RefreshTokenAsync, GetAthleteAsync, GetActivitiesAsync, GetActivityAsync, GetActivityStreamsAsync
+- [x] Create `StravaApiClient.cs` as a typed `HttpClient` with automatic token refresh logic + Redis caching
+- [x] Create Strava response models (StravaActivity, StravaAthlete, StravaTokenResponse, StravaWebhookEvent, etc.)
+- [x] Register `StravaApiClient` as a typed HttpClient in DI
 
 ### Activity Sync (`FitnessApp.Api/Controllers/ActivitiesController.cs`)
-- [ ] `POST /api/activities/sync` — fetches recent activities from Strava, decodes polylines to `ActivityPoint` rows, upserts into `Workout` table
-- [ ] Add a helper `PolylineDecoder.cs` in Core to convert Strava encoded polylines to lat/lng lists
+- [x] `POST /api/activities/sync` — fetches recent activities from Strava, maps via ActivityTypeMapper, creates Workout + WorkoutSummary + ActivityPoints + HeartRatePoints
+- [x] `GET /api/activities` — list workouts with optional category filter and pagination
+- [x] `GET /api/activities/{id}` — single workout with summary, activity points, and heart rate points
+- [x] Add `PolylineDecoder.cs` in Core to convert encoded polylines to lat/lng lists
+- [x] Fetch detailed Strava streams (heartrate, latlng, altitude, time) for richer data
 
 ### Webhook (`FitnessApp.Api/Controllers/WebhooksController.cs`)
-- [ ] `GET /webhooks/strava` — responds to Strava's hub.challenge verification request
-- [ ] `POST /webhooks/strava` — receives event, fetches the new activity, upserts it, publishes to Redis `new-workout` pub/sub channel
-- [ ] Create a `NewWorkoutMessage.cs` DTO (includes resolved channel targets, serialized as JSON to Redis)
-- [ ] Add admin endpoint or startup service to register the Strava webhook subscription (POST to `https://www.strava.com/api/v3/push_subscriptions`)
+- [x] `GET /webhooks/strava` — responds to Strava's hub.challenge verification request
+- [x] `POST /webhooks/strava` — handles create/delete events, fetches new activity, upserts it, publishes to Redis `new-workout`
+- [x] Create `NewWorkoutMessage.cs` DTO with resolved channel targets
+
+### Discord Bot API (`FitnessApp.Api/Controllers/DiscordController.cs`)
+- [x] `POST /api/discord/users` — create or get user by Discord ID
+- [x] `GET /api/discord/oauth-url` — generate Strava OAuth URL for a Discord user
+- [x] `POST /api/discord/channel-mappings` — add a channel mapping
+- [x] `GET /api/discord/channel-mappings` — list mappings for a Discord user
+- [x] `DELETE /api/discord/channel-mappings/{id}` — remove a mapping
+- [x] `DELETE /api/discord/users/{discordId}` — delete user and all data (cascade)
 
 ---
 

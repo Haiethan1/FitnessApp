@@ -1,11 +1,16 @@
 using FitnessApp.Infrastructure.Data;
 using FitnessApp.Infrastructure.Redis;
+using FitnessApp.Infrastructure.Strava;
 using Microsoft.EntityFrameworkCore;
 using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(o =>
+    {
+        o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
+    });
 
 // PostgreSQL via EF Core
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -16,6 +21,9 @@ var redisConnectionString = builder.Configuration["Redis:ConnectionString"] ?? "
 builder.Services.AddSingleton<IConnectionMultiplexer>(
     ConnectionMultiplexer.Connect(redisConnectionString));
 builder.Services.AddSingleton<IRedisService, RedisService>();
+
+// Strava API client (typed HttpClient)
+builder.Services.AddHttpClient<IStravaApiClient, StravaApiClient>();
 
 var app = builder.Build();
 
