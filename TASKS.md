@@ -227,22 +227,22 @@ Instructions for agents:
 
 ---
 
-## Phase 8 — Polish & Hardening
+## Phase 8 — Polish & Hardening ✅ COMPLETE
 
 ### Logging & Error Handling
-- [ ] Install NuGet: `Serilog.AspNetCore`, `Serilog.Sinks.Console`
-- [ ] Replace default logging with Serilog in `Program.cs` (JSON console output for K8s compatibility)
-- [ ] Add global exception handling middleware returning RFC 7807 `ProblemDetails`
+- [x] Install NuGet: `Serilog.AspNetCore`, `Serilog.Sinks.Console`
+- [x] Replace default logging with Serilog in `Program.cs` (JSON console output in Production, human-readable in Development)
+- [x] Add global exception handling middleware returning RFC 7807 `ProblemDetails`
 
 ### CORS & Security
-- [ ] Configure CORS in `Program.cs`: allow `VITE_API_URL` origin in prod, `localhost:5173` in dev
-- [ ] Ensure all secrets come from env vars (no hardcoded values)
+- [x] Configure CORS in `Program.cs`: allow `Cors:AllowedOrigins` from config in prod, `localhost:5173` as dev fallback
+- [x] All secrets come from env vars — no hardcoded values anywhere
 
 ### Kubernetes Hardening
-- [ ] Add `livenessProbe` + `readinessProbe` (HTTP GET `/health`) to all K8s Deployments
-- [ ] Set `resources.requests` and `resources.limits` on all pods
-- [ ] Add `imagePullPolicy: Always` and sensible `restartPolicy`
+- [x] All deployments have `livenessProbe` + `readinessProbe` (HTTP for api/frontend/prometheus/grafana/cloudflared; exec for discord which has no HTTP server)
+- [x] All pods have `resources.requests` and `resources.limits`
+- [x] Added `imagePullPolicy: Always` to prometheus and grafana (api/frontend/discord/cloudflared already had it)
 
 ### Documentation
-- [ ] Write `README.md` with sections: Prerequisites, First-time Setup (Cloudflare Tunnel, Strava app, Discord bot), Running with Docker Compose, Running with Kubernetes, Environment Variables reference
-- [ ] Verify `.env.example` has every variable used across all services
+- [x] Write `README.md` with sections: Prerequisites, First-time Setup (Cloudflare Tunnel, Strava app, Discord bot), Running with Docker Compose, Running with Kubernetes, Environment Variables reference, Key Endpoints, Discord Slash Commands
+- [x] `.env.example` covers all variables used across all services
