@@ -3,7 +3,9 @@ using System.Threading.Channels;
 using FitnessApp.Core.DTOs;
 using FitnessApp.Core.Entities;
 using FitnessApp.Infrastructure.Data;
+using FitnessApp.Infrastructure.Metrics;
 using FitnessApp.Infrastructure.Redis;
+using Prometheus;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -63,15 +65,20 @@ public class ImportBackgroundService : BackgroundService
         };
 
         using var stream = new MemoryStream(job.FileData);
-        var result = await importer.ImportAsync(stream, job.UserId);
+
+        ImportResult result;
+        using (AppMetrics.ImportDuration.NewTimer())
+        {
+            result = await importer.ImportAsync(stream, job.UserId);
+        }
 
         _logger.LogInformation(
             "Import complete for user {UserId}: {Created} workouts, {Errors} errors",
             job.UserId, result.WorkoutsCreated, result.Errors.Count);
 
-        // Publish notifications for newly created workouts
         if (result.WorkoutsCreated > 0)
         {
+            AppMetrics.WorkoutsImported.WithLabels(job.Source.ToString()).Inc(result.WorkoutsCreated);
             await PublishImportedWorkoutsAsync(db, redis, job.UserId);
         }
     }
@@ -117,6 +124,7 @@ public class ImportBackgroundService : BackgroundService
             };
 
             await redis.PublishAsync("new-workout", JsonSerializer.Serialize(message));
+            AppMetrics.DiscordMessagesSent.Inc(channels.Count);
         }
     }
 }

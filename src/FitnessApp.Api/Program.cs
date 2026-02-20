@@ -5,6 +5,7 @@ using FitnessApp.Infrastructure.Import;
 using FitnessApp.Infrastructure.Redis;
 using FitnessApp.Infrastructure.Strava;
 using Microsoft.EntityFrameworkCore;
+using Prometheus;
 using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -37,6 +38,9 @@ builder.Services.AddHostedService<ImportBackgroundService>();
 
 var app = builder.Build();
 
+// Prometheus HTTP metrics middleware (must be before MapControllers)
+app.UseHttpMetrics();
+
 // Auto-run migrations on startup
 using (var scope = app.Services.CreateScope())
 {
@@ -46,5 +50,6 @@ using (var scope = app.Services.CreateScope())
 
 app.MapControllers();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+app.MapMetrics(); // exposes GET /metrics for Prometheus
 
 app.Run();

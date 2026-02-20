@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using FitnessApp.Infrastructure.Data;
+using FitnessApp.Infrastructure.Metrics;
 using FitnessApp.Infrastructure.Redis;
 using FitnessApp.Infrastructure.Strava.Models;
 using Microsoft.EntityFrameworkCore;
@@ -67,6 +68,7 @@ public class StravaApiClient : IStravaApiClient
         var request = new HttpRequestMessage(HttpMethod.Get, $"{BaseUrl}/athlete");
         await SetAuthHeaderAsync(request, userId);
 
+        AppMetrics.StravaApiCalls.Inc();
         var response = await _httpClient.SendAsync(request);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<StravaAthlete>())!;
@@ -78,6 +80,7 @@ public class StravaApiClient : IStravaApiClient
             $"{BaseUrl}/athlete/activities?page={page}&per_page={perPage}");
         await SetAuthHeaderAsync(request, userId);
 
+        AppMetrics.StravaApiCalls.Inc();
         var response = await _httpClient.SendAsync(request);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<List<StravaActivity>>())!;
@@ -88,6 +91,7 @@ public class StravaApiClient : IStravaApiClient
         var request = new HttpRequestMessage(HttpMethod.Get, $"{BaseUrl}/activities/{activityId}");
         await SetAuthHeaderAsync(request, userId);
 
+        AppMetrics.StravaApiCalls.Inc();
         var response = await _httpClient.SendAsync(request);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<StravaActivityDetail>())!;
@@ -100,6 +104,7 @@ public class StravaApiClient : IStravaApiClient
             $"{BaseUrl}/activities/{activityId}/streams?keys={keys}&key_type=time");
         await SetAuthHeaderAsync(request, userId);
 
+        AppMetrics.StravaApiCalls.Inc();
         var response = await _httpClient.SendAsync(request);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<List<StravaStream>>())!;

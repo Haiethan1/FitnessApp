@@ -199,31 +199,31 @@ Instructions for agents:
 
 ---
 
-## Phase 7 — Metrics & Observability
+## Phase 7 — Metrics & Observability ✅ COMPLETE
 
 ### API Instrumentation
-- [ ] Install NuGet: `prometheus-net.AspNetCore`
-- [ ] Add `UseHttpMetrics()` middleware in `Program.cs`
-- [ ] Add `MapMetrics()` to expose `GET /metrics` endpoint
+- [x] Install NuGet: `prometheus-net.AspNetCore`
+- [x] Add `UseHttpMetrics()` middleware in `Program.cs`
+- [x] Add `MapMetrics()` to expose `GET /metrics` endpoint
 
 ### Custom Metrics (`FitnessApp.Infrastructure/Metrics/`)
-- [ ] Create `AppMetrics.cs` defining static metric instances:
+- [x] Create `AppMetrics.cs` defining static metric instances:
   - `strava_api_calls_total` (Counter)
   - `strava_webhook_events_total` (Counter, label: `event_type`)
   - `workouts_imported_total` (Counter, label: `source`)
   - `discord_messages_sent_total` (Counter)
   - `import_processing_duration_seconds` (Histogram)
-- [ ] Increment `strava_api_calls_total` in `StravaApiClient`
-- [ ] Increment `strava_webhook_events_total` in `WebhooksController`
-- [ ] Increment `workouts_imported_total` in each import service
-- [ ] Increment `discord_messages_sent_total` in Discord bot (write to Redis counter that API exposes, or expose a separate `/metrics` port on the bot)
+- [x] Increment `strava_api_calls_total` in `StravaApiClient`
+- [x] Increment `strava_webhook_events_total` in `WebhooksController`
+- [x] Increment `workouts_imported_total` in `ImportBackgroundService` (all import sources) and `WebhooksController` (Strava)
+- [x] Increment `discord_messages_sent_total` in `ImportBackgroundService` and `WebhooksController` when publishing to Redis
 
 ### Grafana Dashboard
-- [ ] Build Grafana dashboard JSON with panels: HTTP request rate, HTTP error rate, p99 latency, workouts imported by source, Strava API calls, Discord messages sent
-- [ ] Save finalized JSON to `grafana/provisioning/dashboards/fitness.json`
-- [ ] Add `grafana/provisioning/dashboards/dashboards.yaml` provider config so Grafana auto-loads it
-- [ ] Mirror prometheus configmap in K8s: update `k8s/prometheus/configmap.yaml` with final scrape config
-- [ ] Add Grafana dashboard ConfigMap to K8s: `k8s/grafana/dashboard-configmap.yaml`
+- [x] Build Grafana dashboard JSON with panels: HTTP request rate, HTTP error rate, p99 latency, workouts imported by source, Strava API calls, Discord messages sent, import p95 duration
+- [x] Save finalized JSON to `grafana/provisioning/dashboards/fitness.json`
+- [x] Add `grafana/provisioning/dashboards/dashboards.yaml` provider config so Grafana auto-loads it
+- [x] Mirror prometheus configmap in K8s: `k8s/prometheus/configmap.yaml` already has final scrape config
+- [x] Add Grafana dashboard ConfigMap to K8s: `k8s/grafana/dashboard-configmap.yaml`
 
 ---
 

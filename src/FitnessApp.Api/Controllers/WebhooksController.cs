@@ -3,6 +3,7 @@ using FitnessApp.Core.DTOs;
 using FitnessApp.Core.Entities;
 using FitnessApp.Core.Mapping;
 using FitnessApp.Infrastructure.Data;
+using FitnessApp.Infrastructure.Metrics;
 using FitnessApp.Infrastructure.Redis;
 using FitnessApp.Infrastructure.Strava;
 using FitnessApp.Infrastructure.Strava.Models;
@@ -71,6 +72,8 @@ public class WebhooksController : ControllerBase
         // We only care about activity events
         if (webhookEvent.ObjectType != "activity")
             return Ok();
+
+        AppMetrics.StravaWebhookEvents.WithLabels(webhookEvent.AspectType).Inc();
 
         // Find the user by their Strava athlete ID
         // The OwnerId in the webhook is the Strava athlete ID
@@ -178,8 +181,10 @@ public class WebhooksController : ControllerBase
             };
 
             await _redis.PublishAsync("new-workout", JsonSerializer.Serialize(message));
+            AppMetrics.DiscordMessagesSent.Inc(channels.Count);
         }
 
+        AppMetrics.WorkoutsImported.WithLabels("Strava").Inc();
         _logger.LogInformation("Ingested activity {ActivityId} as workout {WorkoutId}", activityId, workout.Id);
     }
 

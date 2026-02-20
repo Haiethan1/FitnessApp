@@ -1,0 +1,109 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards
+  namespace: fitness-app
+data:
+  dashboards.yaml: |
+    apiVersion: 1
+    providers:
+      - name: FitnessApp
+        orgId: 1
+        type: file
+        disableDeletion: false
+        updateIntervalSeconds: 30
+        allowUiUpdates: true
+        options:
+          path: /etc/grafana/dashboards
+          foldersFromFilesStructure: false
+  fitness.json: |
+    {
+      "__inputs": [],
+      "__elements": {},
+      "__requires": [
+        { "type": "datasource", "id": "prometheus", "name": "Prometheus", "version": "1.0.0" }
+      ],
+      "annotations": { "list": [] },
+      "editable": true,
+      "fiscalYearStartMonth": 0,
+      "graphTooltip": 0,
+      "id": null,
+      "links": [],
+      "refresh": "30s",
+      "schemaVersion": 38,
+      "tags": ["fitness"],
+      "templating": { "list": [] },
+      "time": { "from": "now-6h", "to": "now" },
+      "timepicker": {},
+      "timezone": "browser",
+      "title": "FitnessApp Dashboard",
+      "uid": "fitness-app-dashboard",
+      "version": 2,
+      "weekStart": "",
+      "panels": [
+        {
+          "id": 1,
+          "title": "HTTP Request Rate",
+          "type": "timeseries",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [{ "expr": "sum(rate(http_requests_received_total[2m])) by (code)", "legendFormat": "{{code}}", "refId": "A" }]
+        },
+        {
+          "id": 2,
+          "title": "HTTP Error Rate (5xx)",
+          "type": "timeseries",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [{ "expr": "sum(rate(http_requests_received_total{code=~\"5..\"}[2m]))", "legendFormat": "5xx errors/s", "refId": "A" }]
+        },
+        {
+          "id": 3,
+          "title": "HTTP Request Latency (p99)",
+          "type": "timeseries",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [{ "expr": "histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[2m])) by (le, controller))", "legendFormat": "p99 {{controller}}", "refId": "A" }]
+        },
+        {
+          "id": 4,
+          "title": "Workouts Imported by Source",
+          "type": "timeseries",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [{ "expr": "increase(workouts_imported_total[1h])", "legendFormat": "{{source}}", "refId": "A" }]
+        },
+        {
+          "id": 5,
+          "title": "Strava API Calls",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 6, "x": 0, "y": 16 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [{ "expr": "strava_api_calls_total", "legendFormat": "Total", "refId": "A" }]
+        },
+        {
+          "id": 6,
+          "title": "Strava Webhook Events",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 6, "x": 6, "y": 16 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [{ "expr": "strava_webhook_events_total", "legendFormat": "{{event_type}}", "refId": "A" }]
+        },
+        {
+          "id": 7,
+          "title": "Discord Notifications Sent",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 6, "x": 12, "y": 16 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [{ "expr": "discord_messages_sent_total", "legendFormat": "Discord Messages", "refId": "A" }]
+        },
+        {
+          "id": 8,
+          "title": "Import Processing Duration (p95)",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 6, "x": 18, "y": 16 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [{ "expr": "histogram_quantile(0.95, rate(import_processing_duration_seconds_bucket[5m]))", "legendFormat": "p95", "refId": "A" }]
+        }
+      ]
+    }
