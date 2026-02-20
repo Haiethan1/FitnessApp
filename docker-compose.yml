@@ -1,0 +1,132 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-fitnessapp}
+      POSTGRES_USER: ${POSTGRES_USER:-fitnessapp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fitnessapp} -d ${POSTGRES_DB:-fitnessapp}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - fitness-net
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --requirepass ${REDIS_PASSWORD}
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - fitness-net
+
+  fitness-api:
+    build:
+      context: ./src
+      dockerfile: FitnessApp.Api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=${POSTGRES_DB:-fitnessapp};Username=${POSTGRES_USER:-fitnessapp};Password=${POSTGRES_PASSWORD}"
+      Redis__ConnectionString: "redis:6379,password=${REDIS_PASSWORD}"
+      Strava__ClientId: ${STRAVA_CLIENT_ID}
+      Strava__ClientSecret: ${STRAVA_CLIENT_SECRET}
+      Strava__RedirectUri: ${STRAVA_REDIRECT_URI}
+      Discord__BotToken: ${DISCORD_BOT_TOKEN}
+      Discord__ChannelId: ${DISCORD_CHANNEL_ID}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - fitness-net
+
+  fitness-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    depends_on:
+      fitness-api:
+        condition: service_healthy
+    networks:
+      - fitness-net
+
+  fitness-discord:
+    build:
+      context: ./src
+      dockerfile: FitnessApp.Discord/Dockerfile
+    environment:
+      Discord__BotToken: ${DISCORD_BOT_TOKEN}
+      Discord__ChannelId: ${DISCORD_CHANNEL_ID}
+      Redis__ConnectionString: "redis:6379,password=${REDIS_PASSWORD}"
+    depends_on:
+      redis:
+        condition: service_healthy
+      fitness-api:
+        condition: service_healthy
+    networks:
+      - fitness-net
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.console.libraries=/usr/share/prometheus/console_libraries"
+      - "--web.console.templates=/usr/share/prometheus/consoles"
+    networks:
+      - fitness-net
+
+  grafana:
+    image: grafana/grafana:latest
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_PATHS_PROVISIONING: /etc/grafana/provisioning
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    networks:
+      - fitness-net
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      fitness-api:
+        condition: service_healthy
+    networks:
+      - fitness-net
+
+volumes:
+  postgres-data:
+  redis-data:
+  prometheus-data:
+  grafana-data:
+
+networks:
+  fitness-net:
+    driver: bridge

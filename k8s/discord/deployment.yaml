@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fitness-discord
+  namespace: fitness-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fitness-discord
+  template:
+    metadata:
+      labels:
+        app: fitness-discord
+    spec:
+      containers:
+        - name: fitness-discord
+          image: fitness-discord:latest
+          imagePullPolicy: Always
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: fitness-app-secrets
+                  key: REDIS_PASSWORD
+            - name: Discord__BotToken
+              valueFrom:
+                secretKeyRef:
+                  name: fitness-app-secrets
+                  key: DISCORD_BOT_TOKEN
+            - name: Discord__ChannelId
+              valueFrom:
+                secretKeyRef:
+                  name: fitness-app-secrets
+                  key: DISCORD_CHANNEL_ID
+            - name: Redis__ConnectionString
+              value: "redis:6379,password=$(REDIS_PASSWORD)"
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "100m"
+              memory: "128Mi"

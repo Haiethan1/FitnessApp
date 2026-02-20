@@ -1,0 +1,95 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fitness-api
+  namespace: fitness-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fitness-api
+  template:
+    metadata:
+      labels:
+        app: fitness-api
+    spec:
+      containers:
+        - name: fitness-api
+          image: fitness-api:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              valueFrom:
+                configMapKeyRef:
+                  name: fitness-app-config
+                  key: ASPNETCORE_ENVIRONMENT
+            - name: ASPNETCORE_URLS
+              valueFrom:
+                configMapKeyRef:
+                  name: fitness-app-config
+                  key: ASPNETCORE_URLS
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: fitness-app-secrets
+                  key: POSTGRES_PASSWORD
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: fitness-app-secrets
+                  key: REDIS_PASSWORD
+            - name: Strava__ClientId
+              valueFrom:
+                secretKeyRef:
+                  name: fitness-app-secrets
+                  key: STRAVA_CLIENT_ID
+            - name: Strava__ClientSecret
+              valueFrom:
+                secretKeyRef:
+                  name: fitness-app-secrets
+                  key: STRAVA_CLIENT_SECRET
+            - name: Strava__RedirectUri
+              valueFrom:
+                secretKeyRef:
+                  name: fitness-app-secrets
+                  key: STRAVA_REDIRECT_URI
+            - name: Strava__WebhookVerifyToken
+              valueFrom:
+                secretKeyRef:
+                  name: fitness-app-secrets
+                  key: STRAVA_WEBHOOK_VERIFY_TOKEN
+            - name: Discord__BotToken
+              valueFrom:
+                secretKeyRef:
+                  name: fitness-app-secrets
+                  key: DISCORD_BOT_TOKEN
+            - name: Discord__ChannelId
+              valueFrom:
+                secretKeyRef:
+                  name: fitness-app-secrets
+                  key: DISCORD_CHANNEL_ID
+            - name: ConnectionStrings__DefaultConnection
+              value: "Host=postgres;Port=5432;Database=fitnessapp;Username=fitnessapp;Password=$(POSTGRES_PASSWORD)"
+            - name: Redis__ConnectionString
+              value: "redis:6379,password=$(REDIS_PASSWORD)"
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10

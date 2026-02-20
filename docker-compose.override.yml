@@ -1,0 +1,32 @@
+version: "3.9"
+
+# Development overrides — port bindings and hot-reload volumes
+services:
+  postgres:
+    ports:
+      - "5432:5432"
+
+  redis:
+    ports:
+      - "6379:6379"
+
+  fitness-api:
+    build:
+      context: ./src
+      dockerfile: FitnessApp.Api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+    ports:
+      - "8080:8080"
+
+  fitness-frontend:
+    ports:
+      - "80:80"
+
+  prometheus:
+    ports:
+      - "9090:9090"
+
+  grafana:
+    ports:
+      - "3000:3000"

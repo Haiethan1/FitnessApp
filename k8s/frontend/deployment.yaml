@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fitness-frontend
+  namespace: fitness-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fitness-frontend
+  template:
+    metadata:
+      labels:
+        app: fitness-frontend
+    spec:
+      containers:
+        - name: fitness-frontend
+          image: fitness-frontend:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "100m"
+              memory: "128Mi"
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10

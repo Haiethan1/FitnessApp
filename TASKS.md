@@ -1,0 +1,218 @@
+# FitnessApp — Agent Task List
+
+Instructions for agents:
+- Check off tasks as you complete them: change `[ ]` to `[x]`
+- Work top-to-bottom within a phase; do not skip phases
+- If you stop mid-phase, leave incomplete tasks unchecked so the next agent knows where to resume
+- Each task is atomic — one file, one endpoint, one config
+- Read the plan at `.claude/plans/cozy-orbiting-puddle.md` for full context on any phase
+
+---
+
+## Phase 1 — Scaffold & Infrastructure ✅ COMPLETE
+
+### .NET Solution
+- [x] Run `dotnet new sln -n FitnessApp` inside `src/`
+- [x] Run `dotnet new webapi -n FitnessApp.Api` and add to solution
+- [x] Run `dotnet new classlib -n FitnessApp.Core` and add to solution
+- [x] Run `dotnet new classlib -n FitnessApp.Infrastructure` and add to solution
+- [x] Run `dotnet new console -n FitnessApp.Discord` and add to solution
+- [x] Add project references: Api → Core, Api → Infrastructure, Infrastructure → Core, Discord → Core
+- [x] Add `GET /health` endpoint to `FitnessApp.Api` returning `{ status: "ok" }`
+- [x] Add a `Dockerfile` for `FitnessApp.Api`
+- [x] Add a `Dockerfile` for `FitnessApp.Discord`
+
+### Frontend
+- [x] Run `npm create vite@latest frontend -- --template react-ts` from project root
+- [x] Add `tailwindcss` + `postcss` + `autoprefixer` to frontend
+- [x] Create `frontend/nginx.conf` that serves static files and proxies `/api/*` to `fitness-api:8080`
+- [x] Add a `Dockerfile` for the frontend (build stage + nginx stage)
+
+### Docker Compose
+- [x] Create `docker-compose.yml` with services: `fitness-api`, `fitness-frontend`, `fitness-discord`, `postgres`, `redis`, `prometheus`, `grafana`, `cloudflared`
+- [x] Add named volumes for: `postgres-data`, `redis-data`, `prometheus-data`, `grafana-data`
+- [x] Add health checks to `postgres` (pg_isready), `redis` (redis-cli ping), `fitness-api` (/health)
+- [x] Add `depends_on` with `condition: service_healthy` for api, discord, and frontend
+- [x] Create `docker-compose.override.yml` with dev port bindings and source volume mounts
+- [x] Create `.env.example` documenting: `POSTGRES_*`, `REDIS_*`, `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `STRAVA_REDIRECT_URI`, `DISCORD_BOT_TOKEN`, `DISCORD_CHANNEL_ID`, `CLOUDFLARE_TUNNEL_TOKEN`
+
+### Kubernetes
+- [x] Create `k8s/namespace.yaml` (namespace: `fitness-app`)
+- [x] Create `k8s/configmap.yaml` for non-secret app config
+- [x] Create `k8s/secrets.yaml.example` as a template (no real values)
+- [x] Create `k8s/postgres/statefulset.yaml` + `service.yaml` + `pvc.yaml`
+- [x] Create `k8s/redis/statefulset.yaml` + `service.yaml` + `pvc.yaml`
+- [x] Create `k8s/api/deployment.yaml` + `service.yaml`
+- [x] Create `k8s/frontend/deployment.yaml` + `service.yaml`
+- [x] Create `k8s/discord/deployment.yaml`
+- [x] Create `k8s/prometheus/deployment.yaml` + `service.yaml` + `pvc.yaml` + `configmap.yaml`
+- [x] Create `k8s/grafana/deployment.yaml` + `service.yaml` + `pvc.yaml`
+- [x] Create `k8s/cloudflared/deployment.yaml` (uses `cloudflare/cloudflared` image, mounts tunnel token from Secret)
+- [x] Create `k8s/ingress.yaml` routing: `/api/*` and `/webhooks/*` → fitness-api, `/*` → fitness-frontend
+
+### Observability Config
+- [x] Create `prometheus/prometheus.yml` scraping `fitness-api:8080/metrics` every 15s
+- [x] Create `grafana/provisioning/datasources/prometheus.yml` auto-provisioning Prometheus datasource
+- [x] Create placeholder `grafana/provisioning/dashboards/fitness.json` (empty dashboard, panels added in Phase 7)
+
+---
+
+## Phase 2 — Data Layer
+
+### Domain Entities (`FitnessApp.Core/Entities/`)
+- [ ] Create `User.cs` — Id (Guid), Email, DisplayName, CreatedAt
+- [ ] Create `StravaToken.cs` — Id, UserId (FK), AccessToken, RefreshToken, ExpiresAt
+- [ ] Create `Workout.cs` — Id, UserId (FK), Source (enum), Type (enum), StartDate, DurationSeconds, DistanceMeters, ElevationGainMeters, ExternalId, CreatedAt
+- [ ] Create `ActivityPoint.cs` — Id, WorkoutId (FK), Latitude, Longitude, AltitudeMeters, Timestamp
+- [ ] Create `WorkoutSource.cs` enum — Strava, AppleHealth, GPX, CSV
+- [ ] Create `WorkoutType.cs` enum — Run, Ride, Swim, Walk, Hike, Other
+
+### Database (`FitnessApp.Infrastructure/Data/`)
+- [ ] Install NuGet: `Npgsql.EntityFrameworkCore.PostgreSQL`, `Microsoft.EntityFrameworkCore.Design`
+- [ ] Create `AppDbContext.cs` with DbSets for all entities, configure relationships and indexes
+- [ ] Register EF Core + Npgsql in `FitnessApp.Api/Program.cs` using connection string from env
+- [ ] Run `dotnet ef migrations add InitialCreate` to generate the initial migration
+- [ ] Add migration auto-run on startup: `await db.Database.MigrateAsync()` in `Program.cs`
+
+### Redis (`FitnessApp.Infrastructure/Redis/`)
+- [ ] Install NuGet: `StackExchange.Redis`
+- [ ] Create `IRedisService.cs` interface — GetAsync, SetAsync (with TTL), PublishAsync, SubscribeAsync
+- [ ] Create `RedisService.cs` implementing the interface, wrapping `IConnectionMultiplexer`
+- [ ] Register `IConnectionMultiplexer` + `IRedisService` as singletons in `Program.cs`
+
+---
+
+## Phase 3 — Strava Integration
+
+### OAuth Flow (`FitnessApp.Api/Controllers/AuthController.cs`)
+- [ ] Install NuGet: `System.Net.Http.Json`
+- [ ] `GET /auth/strava/authorize` — builds Strava OAuth URL and redirects
+- [ ] `GET /auth/strava/callback` — exchanges code for tokens via Strava API, stores in `StravaToken` table, caches access token in Redis with TTL
+
+### Strava API Client (`FitnessApp.Infrastructure/Strava/`)
+- [ ] Create `IStravaApiClient.cs` interface — GetAthleteAsync, GetActivitiesAsync, GetActivityStreamAsync
+- [ ] Create `StravaApiClient.cs` as a typed `HttpClient` with automatic token refresh logic
+- [ ] Register `StravaApiClient` as a typed HttpClient in DI
+
+### Activity Sync (`FitnessApp.Api/Controllers/ActivitiesController.cs`)
+- [ ] `POST /api/activities/sync` — fetches recent activities from Strava, decodes polylines to `ActivityPoint` rows, upserts into `Workout` table
+- [ ] Add a helper `PolylineDecoder.cs` in Core to convert Strava encoded polylines to lat/lng lists
+
+### Webhook (`FitnessApp.Api/Controllers/WebhooksController.cs`)
+- [ ] `GET /webhooks/strava` — responds to Strava's hub.challenge verification request
+- [ ] `POST /webhooks/strava` — receives event, fetches the new activity, upserts it, publishes to Redis `new-workout` pub/sub channel
+- [ ] Create a `NewWorkoutMessage.cs` DTO (serialized as JSON to Redis)
+- [ ] Add admin endpoint or startup service to register the Strava webhook subscription (POST to `https://www.strava.com/api/v3/push_subscriptions`)
+
+---
+
+## Phase 4 — File Ingestion
+
+### Import Infrastructure
+- [ ] Install NuGet: `CsvHelper`
+- [ ] Create `IImportService.cs` interface with `Task<ImportResult> ImportAsync(Stream fileStream, Guid userId)`
+- [ ] Create `ImportResult.cs` DTO — WorkoutsCreated, Errors list
+- [ ] Set up a `System.Threading.Channels.Channel<ImportJob>` queue in DI
+- [ ] Create `ImportBackgroundService.cs` (`IHostedService`) that reads from the channel and calls the correct `IImportService`
+- [ ] Register background service and channel in `Program.cs`
+
+### Parsers (`FitnessApp.Infrastructure/Import/`)
+- [ ] Create `AppleHealthImportService.cs` — parse `export.xml` using `XDocument`, extract `HKWorkout` elements, map to `Workout` + `ActivityPoint` entities
+- [ ] Create `GpxImportService.cs` — parse GPX XML, extract `<trkpt>` lat/lon/ele/time into `ActivityPoint`, summarize distance/duration into `Workout`
+- [ ] Create `CsvImportService.cs` — use `CsvHelper` to map rows (date, type, duration, distance, notes) to `Workout` entities
+
+### Import Endpoints (`FitnessApp.Api/Controllers/ImportController.cs`)
+- [ ] `POST /api/import/apple-health` — accept `multipart/form-data`, enqueue import job, return 202 Accepted
+- [ ] `POST /api/import/gpx` — same pattern
+- [ ] `POST /api/import/csv` — same pattern
+- [ ] On successful import completion, publish to Redis `new-workout` channel
+
+---
+
+## Phase 5 — Discord Bot
+
+### Bot Setup (`FitnessApp.Discord/`)
+- [ ] Install NuGet: `Discord.Net`
+- [ ] Configure `DiscordSocketClient` in `Program.cs` with bot token from env var
+- [ ] Add connection + ready event logging
+
+### Redis Subscriber
+- [ ] Inject `IConnectionMultiplexer` (connect to Redis from env)
+- [ ] Subscribe to Redis `new-workout` channel on bot ready
+- [ ] On message received, deserialize `NewWorkoutMessage` JSON
+
+### Notification
+- [ ] Build Discord embed — title: workout type + source, fields: distance, duration, elevation, date
+- [ ] Send embed to `DISCORD_CHANNEL_ID`
+- [ ] Log success/failure
+
+---
+
+## Phase 6 — React Frontend
+
+### Setup
+- [ ] Install npm packages: `react-router-dom`, `axios`, `leaflet`, `react-leaflet`, `recharts`, `@types/leaflet`
+- [ ] Create `src/lib/api.ts` — axios instance with base URL from `VITE_API_URL` env var
+- [ ] Set up routing in `src/App.tsx` using `react-router-dom` with all routes
+
+### Pages
+- [ ] Create `src/pages/Dashboard.tsx` — fetch recent workouts, show weekly distance bar chart (recharts), list of workout cards
+- [ ] Create `src/pages/WorkoutDetail.tsx` — fetch single workout + activity points, render Leaflet map with polyline route
+- [ ] Create `src/pages/Import.tsx` — file upload forms for each type (Apple Health, GPX, CSV), show success/error feedback
+- [ ] Create `src/pages/Settings.tsx` — "Connect Strava" button linking to `/auth/strava/authorize`, status indicator
+- [ ] Create `src/pages/Metrics.tsx` — link or iframe embedding Grafana dashboard
+
+### Components
+- [ ] Create `src/components/WorkoutCard.tsx` — displays type icon, distance, duration, date
+- [ ] Create `src/components/WeeklyChart.tsx` — recharts bar chart of daily distance for last 7 days
+- [ ] Create `src/components/RouteMap.tsx` — react-leaflet map component accepting array of ActivityPoints
+
+---
+
+## Phase 7 — Metrics & Observability
+
+### API Instrumentation
+- [ ] Install NuGet: `prometheus-net.AspNetCore`
+- [ ] Add `UseHttpMetrics()` middleware in `Program.cs`
+- [ ] Add `MapMetrics()` to expose `GET /metrics` endpoint
+
+### Custom Metrics (`FitnessApp.Infrastructure/Metrics/`)
+- [ ] Create `AppMetrics.cs` defining static metric instances:
+  - `strava_api_calls_total` (Counter)
+  - `strava_webhook_events_total` (Counter, label: `event_type`)
+  - `workouts_imported_total` (Counter, label: `source`)
+  - `discord_messages_sent_total` (Counter)
+  - `import_processing_duration_seconds` (Histogram)
+- [ ] Increment `strava_api_calls_total` in `StravaApiClient`
+- [ ] Increment `strava_webhook_events_total` in `WebhooksController`
+- [ ] Increment `workouts_imported_total` in each import service
+- [ ] Increment `discord_messages_sent_total` in Discord bot (write to Redis counter that API exposes, or expose a separate `/metrics` port on the bot)
+
+### Grafana Dashboard
+- [ ] Build Grafana dashboard JSON with panels: HTTP request rate, HTTP error rate, p99 latency, workouts imported by source, Strava API calls, Discord messages sent
+- [ ] Save finalized JSON to `grafana/provisioning/dashboards/fitness.json`
+- [ ] Add `grafana/provisioning/dashboards/dashboards.yaml` provider config so Grafana auto-loads it
+- [ ] Mirror prometheus configmap in K8s: update `k8s/prometheus/configmap.yaml` with final scrape config
+- [ ] Add Grafana dashboard ConfigMap to K8s: `k8s/grafana/dashboard-configmap.yaml`
+
+---
+
+## Phase 8 — Polish & Hardening
+
+### Logging & Error Handling
+- [ ] Install NuGet: `Serilog.AspNetCore`, `Serilog.Sinks.Console`
+- [ ] Replace default logging with Serilog in `Program.cs` (JSON console output for K8s compatibility)
+- [ ] Add global exception handling middleware returning RFC 7807 `ProblemDetails`
+
+### CORS & Security
+- [ ] Configure CORS in `Program.cs`: allow `VITE_API_URL` origin in prod, `localhost:5173` in dev
+- [ ] Ensure all secrets come from env vars (no hardcoded values)
+
+### Kubernetes Hardening
+- [ ] Add `livenessProbe` + `readinessProbe` (HTTP GET `/health`) to all K8s Deployments
+- [ ] Set `resources.requests` and `resources.limits` on all pods
+- [ ] Add `imagePullPolicy: Always` and sensible `restartPolicy`
+
+### Documentation
+- [ ] Write `README.md` with sections: Prerequisites, First-time Setup (Cloudflare Tunnel, Strava app, Discord bot), Running with Docker Compose, Running with Kubernetes, Environment Variables reference
+- [ ] Verify `.env.example` has every variable used across all services
