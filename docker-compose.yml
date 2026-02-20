@@ -42,14 +42,15 @@ services:
       Strava__ClientId: ${STRAVA_CLIENT_ID}
       Strava__ClientSecret: ${STRAVA_CLIENT_SECRET}
       Strava__RedirectUri: ${STRAVA_REDIRECT_URI}
-      Discord__BotToken: ${DISCORD_BOT_TOKEN}
+      Strava__WebhookVerifyToken: ${STRAVA_WEBHOOK_VERIFY_TOKEN}
+      Frontend__BaseUrl: "http://localhost"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8080/health || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -61,9 +62,6 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    depends_on:
-      fitness-api:
-        condition: service_healthy
     networks:
       - fitness-net
 
@@ -75,6 +73,7 @@ services:
       Discord__BotToken: ${DISCORD_BOT_TOKEN}
       Redis__ConnectionString: "redis:6379,password=${REDIS_PASSWORD}"
       Api__BaseUrl: "http://fitness-api:8080"
+    restart: on-failure
     depends_on:
       redis:
         condition: service_healthy

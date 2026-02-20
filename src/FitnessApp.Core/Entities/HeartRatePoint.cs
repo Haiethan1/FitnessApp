@@ -7,5 +7,6 @@ public class HeartRatePoint
     public int BeatsPerMinute { get; set; }
     public DateTime Timestamp { get; set; }
 
+    [System.Text.Json.Serialization.JsonIgnore]
     public Workout Workout { get; set; } = null!;
 }

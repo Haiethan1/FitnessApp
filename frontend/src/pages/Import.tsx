@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { importFile } from '../lib/api';
+import { useUser } from '../App';
 
 type ImportType = 'apple-health' | 'gpx' | 'csv';
 
@@ -10,19 +11,39 @@ const importTypes: { type: ImportType; label: string; accept: string; descriptio
 ];
 
 export default function Import() {
+  const { user, loading } = useUser();
+
+  if (loading) {
+    return <div className="max-w-4xl mx-auto px-4 py-8 text-gray-400">Loading...</div>;
+  }
+
+  if (!user) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-8">
+        <div className="rounded-lg border border-yellow-600 bg-yellow-900/20 p-5">
+          <h2 className="text-lg font-semibold text-yellow-400 mb-2">Connect Strava first</h2>
+          <p className="text-sm text-gray-300 mb-4">You need to connect a Strava account before importing workouts.</p>
+          <a href="/settings" className="inline-block px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-medium transition-colors">
+            Go to Settings
+          </a>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
       <h1 className="text-2xl font-bold text-white mb-6">Import Workouts</h1>
       <div className="space-y-6">
         {importTypes.map(t => (
-          <ImportCard key={t.type} {...t} />
+          <ImportCard key={t.type} userId={user.id} {...t} />
         ))}
       </div>
     </div>
   );
 }
 
-function ImportCard({ type, label, accept, description }: { type: ImportType; label: string; accept: string; description: string }) {
+function ImportCard({ type, label, accept, description, userId }: { type: ImportType; label: string; accept: string; description: string; userId: string }) {
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [result, setResult] = useState<{ success: boolean; message: string } | null>(null);
@@ -32,7 +53,7 @@ function ImportCard({ type, label, accept, description }: { type: ImportType; la
     setUploading(true);
     setResult(null);
     try {
-      await importFile(type, file);
+      await importFile(type, file, userId);
       setResult({ success: true, message: 'Import queued successfully. Workouts will appear shortly.' });
       setFile(null);
     } catch {

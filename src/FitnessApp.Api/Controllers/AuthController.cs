@@ -105,7 +105,8 @@ public class AuthController : ControllerBase
             user.Id, athlete.Id);
 
         // Redirect to frontend settings page
-        return Redirect("/settings?strava=connected");
+        var frontendBaseUrl = _config["Frontend:BaseUrl"] ?? "http://localhost";
+        return Redirect($"{frontendBaseUrl}/settings?strava=connected");
     }
 
     private async Task<User> FindOrCreateUserAsync(

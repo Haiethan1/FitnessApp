@@ -6,6 +6,13 @@ const api = axios.create({
 
 // --- Types ---
 
+export interface CurrentUser {
+  id: string;
+  displayName: string;
+  email: string | null;
+  createdAt: string;
+}
+
 export interface Workout {
   id: string;
   userId: string;
@@ -47,11 +54,6 @@ export interface HeartRatePoint {
   timestamp: string;
 }
 
-export interface ImportResult {
-  workoutsCreated: number;
-  errors: string[];
-}
-
 export interface ChannelMapping {
   id: string;
   guildId: string;
@@ -61,8 +63,17 @@ export interface ChannelMapping {
 
 // --- API calls ---
 
-export async function getWorkouts(category?: string, page = 1, pageSize = 20): Promise<Workout[]> {
-  const params: Record<string, string | number> = { page, pageSize };
+export async function getCurrentUser(): Promise<CurrentUser | null> {
+  try {
+    const { data } = await api.get('/users/me');
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function getWorkouts(userId: string, category?: string, page = 1, pageSize = 20): Promise<Workout[]> {
+  const params: Record<string, string | number> = { userId, page, pageSize };
   if (category) params.category = category;
   const { data } = await api.get('/activities', { params });
   if (!Array.isArray(data)) throw new Error('Unexpected response from server');
@@ -74,15 +85,15 @@ export async function getWorkout(id: string): Promise<Workout> {
   return data;
 }
 
-export async function syncStrava(): Promise<{ synced: number }> {
-  const { data } = await api.post('/activities/sync');
+export async function syncStrava(userId: string): Promise<{ synced: number }> {
+  const { data } = await api.post('/activities/sync', null, { params: { userId } });
   return data;
 }
 
-export async function importFile(type: 'apple-health' | 'gpx' | 'csv', file: File): Promise<void> {
+export async function importFile(type: 'apple-health' | 'gpx' | 'csv', file: File, userId: string): Promise<void> {
   const form = new FormData();
   form.append('file', file);
-  await api.post(`/import/${type}`, form);
+  await api.post(`/import/${type}`, form, { params: { userId } });
 }
 
 export function getStravaAuthUrl(): string {

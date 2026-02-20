@@ -14,6 +14,7 @@ public class Workout
     public string? ExternalId { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+    [System.Text.Json.Serialization.JsonIgnore]
     public User User { get; set; } = null!;
     public WorkoutSummary? Summary { get; set; }
     public ICollection<ActivityPoint> ActivityPoints { get; set; } = [];

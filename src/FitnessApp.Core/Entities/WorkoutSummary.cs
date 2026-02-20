@@ -11,5 +11,6 @@ public class WorkoutSummary
     public double? AvgPaceSecondsPerKm { get; set; }
     public double? MaxSpeedMetersPerSecond { get; set; }
 
+    [System.Text.Json.Serialization.JsonIgnore]
     public Workout Workout { get; set; } = null!;
 }
