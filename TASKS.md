@@ -178,24 +178,24 @@ Instructions for agents:
 
 ---
 
-## Phase 6 — React Frontend
+## Phase 6 — React Frontend ✅ COMPLETE
 
 ### Setup
-- [ ] Install npm packages: `react-router-dom`, `axios`, `leaflet`, `react-leaflet`, `recharts`, `@types/leaflet`
-- [ ] Create `src/lib/api.ts` — axios instance with base URL from `VITE_API_URL` env var
-- [ ] Set up routing in `src/App.tsx` using `react-router-dom` with all routes
+- [x] Install npm packages: `react-router-dom`, `axios`, `leaflet`, `react-leaflet`, `recharts`, `@types/leaflet`
+- [x] Create `src/lib/api.ts` — axios instance with base URL from `VITE_API_URL` env var
+- [x] Set up routing in `src/App.tsx` using `react-router-dom` with all routes
 
 ### Pages
-- [ ] Create `src/pages/Dashboard.tsx` — fetch recent workouts, show weekly distance bar chart (recharts), list of workout cards
-- [ ] Create `src/pages/WorkoutDetail.tsx` — fetch single workout + activity points, render Leaflet map with polyline route
-- [ ] Create `src/pages/Import.tsx` — file upload forms for each type (Apple Health, GPX, CSV), show success/error feedback
-- [ ] Create `src/pages/Settings.tsx` — "Connect Strava" button linking to `/auth/strava/authorize`, status indicator, Discord channel mapping management (add/remove channels)
-- [ ] Create `src/pages/Metrics.tsx` — link or iframe embedding Grafana dashboard
+- [x] Create `src/pages/Dashboard.tsx` — fetch recent workouts, show weekly distance bar chart (recharts), list of workout cards
+- [x] Create `src/pages/WorkoutDetail.tsx` — fetch single workout + activity points, render Leaflet map with polyline route
+- [x] Create `src/pages/Import.tsx` — file upload forms for each type (Apple Health, GPX, CSV), show success/error feedback
+- [x] Create `src/pages/Settings.tsx` — "Connect Strava" button linking to `/auth/strava/authorize`, status indicator, Discord channel mapping management (add/remove channels)
+- [x] Create `src/pages/Metrics.tsx` — link or iframe embedding Grafana dashboard
 
 ### Components
-- [ ] Create `src/components/WorkoutCard.tsx` — displays type icon, distance, duration, date
-- [ ] Create `src/components/WeeklyChart.tsx` — recharts bar chart of daily distance for last 7 days
-- [ ] Create `src/components/RouteMap.tsx` — react-leaflet map component accepting array of ActivityPoints
+- [x] Create `src/components/WorkoutCard.tsx` — displays type icon, distance, duration, date
+- [x] Create `src/components/WeeklyChart.tsx` — recharts bar chart of daily distance for last 7 days
+- [x] Create `src/components/RouteMap.tsx` — react-leaflet map component accepting array of ActivityPoints
 
 ---
 
