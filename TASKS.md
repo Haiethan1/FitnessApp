@@ -57,29 +57,30 @@ Instructions for agents:
 
 ---
 
-## Phase 2 — Data Layer
+## Phase 2 — Data Layer ✅ COMPLETE
 
 ### Domain Entities (`FitnessApp.Core/Entities/`)
-- [ ] Create `User.cs` — Id (Guid), DiscordId (string, nullable, unique), Email, DisplayName, CreatedAt
-- [ ] Create `StravaToken.cs` — Id, UserId (FK), AccessToken, RefreshToken, ExpiresAt
-- [ ] Create `Workout.cs` — Id, UserId (FK), Source (enum), Type (enum), StartDate, DurationSeconds, DistanceMeters, ElevationGainMeters, ExternalId, CreatedAt
-- [ ] Create `ActivityPoint.cs` — Id, WorkoutId (FK), Latitude, Longitude, AltitudeMeters, Timestamp
-- [ ] Create `WorkoutSource.cs` enum — Strava, AppleHealth, GPX, CSV
-- [ ] Create `WorkoutType.cs` enum — Run, Ride, Swim, Walk, Hike, Other
-- [ ] Create `DiscordChannelMapping.cs` — Id, UserId (FK), GuildId (string), ChannelId (string), CreatedAt
+- [x] Create `User.cs` — Id (Guid), DiscordId (string, nullable, unique), Email, DisplayName, CreatedAt
+- [x] Create `StravaToken.cs` — Id, UserId (FK), AccessToken, RefreshToken, ExpiresAt
+- [x] Create `Workout.cs` — Id, UserId (FK), Source (enum), Type (enum), StartDate, DurationSeconds, DistanceMeters, ElevationGainMeters, ExternalId, CreatedAt
+- [x] Create `ActivityPoint.cs` — Id, WorkoutId (FK), Latitude, Longitude, AltitudeMeters, Timestamp
+- [x] Create `WorkoutSource.cs` enum — Strava, AppleHealth, GPX, CSV
+- [x] Create `WorkoutType.cs` enum — Run, Ride, Swim, Walk, Hike, Other
+- [x] Create `DiscordChannelMapping.cs` — Id, UserId (FK), GuildId (string), ChannelId (string), CreatedAt
 
 ### Database (`FitnessApp.Infrastructure/Data/`)
-- [ ] Install NuGet: `Npgsql.EntityFrameworkCore.PostgreSQL`, `Microsoft.EntityFrameworkCore.Design`
-- [ ] Create `AppDbContext.cs` with DbSets for all entities, configure relationships and indexes
-- [ ] Register EF Core + Npgsql in `FitnessApp.Api/Program.cs` using connection string from env
-- [ ] Run `dotnet ef migrations add InitialCreate` to generate the initial migration
-- [ ] Add migration auto-run on startup: `await db.Database.MigrateAsync()` in `Program.cs`
+- [x] Install NuGet: `Npgsql.EntityFrameworkCore.PostgreSQL`, `Microsoft.EntityFrameworkCore.Design`
+- [x] Create `AppDbContext.cs` with DbSets for all entities, configure relationships and indexes
+- [x] Create `DesignTimeDbContextFactory.cs` for EF tooling without needing running services
+- [x] Register EF Core + Npgsql in `FitnessApp.Api/Program.cs` using connection string from env
+- [x] Run `dotnet ef migrations add InitialCreate` to generate the initial migration
+- [x] Add migration auto-run on startup: `await db.Database.MigrateAsync()` in `Program.cs`
 
 ### Redis (`FitnessApp.Infrastructure/Redis/`)
-- [ ] Install NuGet: `StackExchange.Redis`
-- [ ] Create `IRedisService.cs` interface — GetAsync, SetAsync (with TTL), PublishAsync, SubscribeAsync
-- [ ] Create `RedisService.cs` implementing the interface, wrapping `IConnectionMultiplexer`
-- [ ] Register `IConnectionMultiplexer` + `IRedisService` as singletons in `Program.cs`
+- [x] Install NuGet: `StackExchange.Redis`
+- [x] Create `IRedisService.cs` interface — GetAsync, SetAsync (with TTL), PublishAsync, SubscribeAsync
+- [x] Create `RedisService.cs` implementing the interface, wrapping `IConnectionMultiplexer`
+- [x] Register `IConnectionMultiplexer` + `IRedisService` as singletons in `Program.cs`
 
 ---
 
